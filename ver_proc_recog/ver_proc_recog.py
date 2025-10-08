@@ -22,13 +22,21 @@ class VerProcRecog:
         path_dict = OrderedDict(path_dict)
         
         elfs = []
-        
+
         for entry_type in path_dict:
             for key in path_dict[entry_type]:
                 for program in path_dict[entry_type][key]:
                     program_type = path_dict[entry_type][key][program]["filetype"]
                     if program_type == "elf":
-                        elfs.append(program)
+                        # Convert absolute path to relative path if it's under image_path
+                        if program.startswith(image_path):
+                            relative_program = os.path.relpath(program, image_path)
+                            elfs.append(relative_program)
+                        else:
+                            # If not under image_path, use absolute path
+                            elfs.append(program)
+        # Since ELF paths are absolute, create a dummy tuple for compatibility
+        # but the ELF paths will be used directly
         image_elfs = [(image_path, elfs)]
 
         self.function_matcher.preprocess_images(image_elfs)

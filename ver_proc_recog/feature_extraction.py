@@ -40,13 +40,43 @@ def store_func_data_adv(load_dir, bin_name, func_data_list, suffix=""):
     parts = bin_name.split(os.sep)
 
     # Get indices of relevant parts
-    idx_vendor = parts.index('unpacked_dataset') + 1
-    idx_firmware = idx_vendor + 2
+    if 'unpacked_dataset' in parts:
+        idx_vendor = parts.index('unpacked_dataset') + 1
+        idx_firmware = idx_vendor + 2
+    elif 'fws' in parts:
+        # Handle Firmware-Dataset/fws structure
+        idx_fws = parts.index('fws')
+        # Extract vendor and firmware info from the path after fws
+        if idx_fws + 1 < len(parts):
+            fw_part = parts[idx_fws + 1]
+            # Extract vendor from firmware name (e.g., TL-WR940N -> TP-Link)
+            if fw_part.startswith('TL-'):
+                vendor = 'tp-link'
+            else:
+                vendor = 'unknown'
+            idx_vendor = None
+            idx_firmware = idx_fws + 1
+        else:
+            vendor = 'unknown'
+            idx_vendor = None
+            idx_firmware = len(parts) - 1
+    else:
+        # Fallback: try to extract from path structure
+        vendor = 'unknown'
+        idx_vendor = None
+        idx_firmware = len(parts) - 1
 
     # Formulate the output string
+    if idx_vendor is not None:
+        vendor_name = parts[idx_vendor]
+        firmware_name = parts[idx_firmware][1:].replace(".extracted", "")
+    else:
+        vendor_name = vendor
+        firmware_name = parts[idx_firmware].replace(".extracted", "")
+
     subpath = "{vendor}/{firmware}_{binary}{suf}.pickle".format(
-        vendor=parts[idx_vendor],
-        firmware=parts[idx_firmware][1:].replace(".extracted", ""),
+        vendor=vendor_name,
+        firmware=firmware_name,
         binary=parts[-1],
         suf=suffix
     )

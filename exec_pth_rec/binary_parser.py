@@ -5,6 +5,10 @@ import os
 import configs.analysis_config as config
 import subprocess
 import json
+import shlex
+import logging
+
+logger = logging.getLogger(__name__)
 
 class BinaryParser:
 
@@ -335,17 +339,41 @@ class BinaryParser:
         ghidra_rep = os.path.join(ghidra_project, binname) + ".rep"
         ghidra_log = os.path.join(ghidra_project, binname) + ".log"
 
+        # Properly construct Ghidra arguments with safe path handling
         ghidra_args = [
-            config.HEADLESS_GHIDRA, ghidra_project, project_name,
-            '-postscript', config.GHIDRA_SCRIPT, output_name, config.ROOT_PATH, config.FW_RESULTS, json.dumps(keywords),
-            '-scriptPath', os.path.dirname(config.GHIDRA_SCRIPT)
+            config.HEADLESS_GHIDRA,
+            ghidra_project,
+            project_name,
+            '-postscript',
+            config.GHIDRA_SCRIPT,
+            output_name,
+            config.ROOT_PATH,
+            config.FW_RESULTS,
+            json.dumps(keywords),
+            '-scriptPath',
+            os.path.dirname(config.GHIDRA_SCRIPT)
         ]
 
         if os.path.exists(ghidra_rep):
             ghidra_args += ['-process', os.path.basename(binpath)]
         else:
-            ghidra_args += ['-import', "'" + binpath + "'"]
+            # Don't manually quote - subprocess handles this properly
+            ghidra_args += ['-import', binpath]
 
-        with open(ghidra_log, "w") as f:
-            p = subprocess.Popen(ghidra_args, stdout=f, stderr=f)
-            p.wait()
+        logger.info(f"Running Ghidra analysis on: {binpath}")
+        logger.debug(f"Ghidra command: {' '.join(shlex.quote(arg) for arg in ghidra_args)}")
+
+        try:
+            with open(ghidra_log, "w") as f:
+                p = subprocess.Popen(ghidra_args, stdout=f, stderr=f)
+                ret_code = p.wait()
+
+                if ret_code != 0:
+                    logger.error(f"Ghidra analysis failed with return code: {ret_code}")
+                    logger.error(f"Check log file: {ghidra_log}")
+                else:
+                    logger.info("Ghidra analysis completed successfully")
+
+        except Exception as e:
+            logger.error(f"Failed to run Ghidra analysis: {str(e)}")
+            raise

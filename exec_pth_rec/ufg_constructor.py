@@ -306,8 +306,13 @@ class UFGConstructor:
                     cfgs[-1] = (prev_cfg[0], prev_cfg[1], prev_cfg[2], prev_cfg[3], prev_conn_nodes)
                     cfgs.append((program, program_type, cfg, curr_conn_nodes, []))
             
-            ending_program = cfgs[-1][0] 
-            reboot_keywords = path_dict[key][ending_program]["function"]["reboot"]                      
+            # Check if cfgs is empty before accessing
+            if not cfgs:
+                print(f"Warning: No valid CFGs found for path key {key}. Skipping UFG construction.")
+                continue
+
+            ending_program = cfgs[-1][0]
+            reboot_keywords = path_dict[key][ending_program]["function"]["reboot"]
             # build the ufgs
             # also, pass the reboot lists to this function
             ufg, ufg_entry_node, ufg_reboot_nodes = self.connect_cfgs(cfgs, key, reboot_keywords)
@@ -474,11 +479,15 @@ class UFGConstructor:
             self.binary_parser.ghidra_analysis(filepath, keywords)
             with open(bininfo_path, 'r') as f:
                 bin_dict = json.load(f)
-        
+
+        # Verify that the filepath exists in bin_dict after analysis
+        if filepath not in bin_dict:
+            print(f"Warning: Ghidra analysis failed to process {filepath}. Skipping binary analysis.")
+            return
 
         functypes = ['delivery', 'checksum', 'device', 'version', 'signature', 'reboot', 'write']
         for functype in functypes:
-            if bin_dict[filepath][functype]:
+            if functype in bin_dict[filepath] and bin_dict[filepath][functype]:
                 node.functions[functype] = node.functions[functype] + bin_dict[filepath][functype]
 
         filetypes = ["sh"] 

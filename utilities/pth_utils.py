@@ -188,15 +188,13 @@ class Utils:
     @staticmethod
     def getRoot(path):
         if path.endswith('-root'):
-            return path
-        files = list(filter(lambda f: os.path.isdir(f), glob.glob(path + '*'))) + \
-            list(filter(lambda f: os.path.isdir(f), glob.glob(path + '*/*'))) + \
-                list(filter(lambda f: os.path.isdir(f), glob.glob(path + '*/*/*'))) + \
-                    list(filter(lambda f: os.path.isdir(f), glob.glob(path + '*/*/*/*')))
-        
+            return [path]
+
+        # Use os.walk to find all directories ending with '-root' recursively
         fs_dirs = []
-        for file in files:
-            if file.endswith('-root'):
-            # if '-root' in os.path.basename(file):
-                fs_dirs.append(file)
+        for root, dirs, files in os.walk(path):
+            for dir_name in dirs:
+                if dir_name.endswith('-root'):
+                    fs_dirs.append(os.path.join(root, dir_name))
+
         return fs_dirs

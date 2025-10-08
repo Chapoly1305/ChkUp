@@ -3,7 +3,7 @@ ChkUp is a tool designed to <ins>C</ins>heck for firmware <ins>U</ins>pdate vuln
 
 
 ## Dependencies
-- python 3.6
+- python 3.6 // 3.9 also works
 - java 11.0.23
 - npm 6.14.4
 - python packages ([requirements.txt](./requirements.txt))

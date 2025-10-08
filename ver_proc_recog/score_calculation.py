@@ -171,7 +171,8 @@ class FunctionMatcher:
         for bin_path, funcs in config["target_funcs"].items():
             # parse addresses of funcs 
             funcs = [item.split(":")[0] for item in funcs]
-            
+
+            # Check if ground truth binary exists (vuln_corpus_config.yml)
             assert os.path.exists(bin_path), "No such file name: %s" % bin_path
             
             ghidra_analysis(bin_path)
